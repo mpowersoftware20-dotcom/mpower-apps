@@ -1,7 +1,7 @@
 // M Power POS — برنامج الكمبيوتر (Electron)
 // البرنامج نفسه بيتحمّل من GitHub Pages (أي index.html جديد بيوصل لوحده)،
 // والداتا متخزنة جوه البرنامج — مسح المتصفح مالوش علاقة بيها.
-const { app, BrowserWindow, shell, dialog, ipcMain, session, Menu } = require('electron');
+const { app, BrowserWindow, shell, dialog, ipcMain, session, Menu, clipboard } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -50,6 +50,9 @@ ipcMain.handle('bk-open', () => shell.openPath(bkDir()));
 ipcMain.handle('bk-dir', () => bkDir());
 ipcMain.handle('app-ver', () => app.getVersion());
 ipcMain.handle('upd-check', () => checkUpdates(true));
+// نقل الدخول من المتصفح: الكود اللي المتصفح نسخه
+ipcMain.handle('clip-get', () => { const t = clipboard.readText() || ''; return t.startsWith('MPWR:') ? t : ''; });
+ipcMain.handle('clip-clear', () => { if ((clipboard.readText() || '').startsWith('MPWR:')) clipboard.writeText(''); });
 
 // ---------------- اختيار جهاز USB / بلوتوث ----------------
 async function pick(title, list, label) {
