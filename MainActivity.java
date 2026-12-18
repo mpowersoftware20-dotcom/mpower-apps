@@ -26,6 +26,7 @@ import android.print.PrintManager;
 import android.provider.MediaStore;
 import android.provider.Settings;
 import android.util.Base64;
+import android.view.View;
 import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
@@ -96,8 +97,14 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setGeolocationEnabled(true);
         s.setUseWideViewPort(true);
-        s.setLoadWithOverviewMode(true);
+        s.setLoadWithOverviewMode(false);
+        s.setSupportZoom(false);
+        s.setBuiltInZoomControls(false);
+        s.setDisplayZoomControls(false);
         s.setTextZoom(100);
+        web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        web.setVerticalScrollBarEnabled(false);
+        web.setHorizontalScrollBarEnabled(false);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
         s.setUserAgentString(s.getUserAgentString() + " MPowerApp/" + BuildConfig.VERSION_CODE);
         CookieManager.getInstance().setAcceptCookie(true);
@@ -366,6 +373,35 @@ public class MainActivity extends Activity {
 
     // ---------------- الجسر مع البرنامج (window.MPN) ----------------
     class Bridge {
+        // نقل الدخول من المتصفح: يقرا الكود اللي المتصفح نسخه
+        @JavascriptInterface
+        public String clip() {
+            final String[] out = {""};
+            final java.util.concurrent.CountDownLatch l = new java.util.concurrent.CountDownLatch(1);
+            runOnUiThread(() -> {
+                try {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
+                        CharSequence t = cm.getPrimaryClip().getItemAt(0).coerceToText(MainActivity.this);
+                        if (t != null && t.toString().startsWith("MPWR:")) out[0] = t.toString();
+                    }
+                } catch (Exception ignored) { }
+                l.countDown();
+            });
+            try { l.await(2, java.util.concurrent.TimeUnit.SECONDS); } catch (InterruptedException ignored) { }
+            return out[0];
+        }
+
+        @JavascriptInterface
+        public void clipClear() {
+            runOnUiThread(() -> {
+                try {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(ClipData.newPlainText("", ""));
+                } catch (Exception ignored) { }
+            });
+        }
+
         @JavascriptInterface
         public String info() {
             return "{\"ver\":" + BuildConfig.VERSION_CODE + ",\"name\":" + JSONObject.quote(BuildConfig.VERSION_NAME) + "}";
