@@ -48,15 +48,16 @@ jobs:
           gradle-version: '8.7'
       - name: مفتاح التوقيع
         env:
-          KS: ${{ secrets.ANDROID_KEYSTORE }}
+          KS_PASS: ${{ secrets.KS_PASS }}
         run: |
-          printf '%s' "$KS" | tr -cd 'A-Za-z0-9+/=' | base64 -d > "$RUNNER_TEMP/release.jks"
-          keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass mpower2026 | head -3
+          cp release.jks "$RUNNER_TEMP/release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$KS_PASS" | head -3
       - name: بناء الـ APK
         working-directory: android
         env:
           VCODE: ${{ github.run_number }}
           KS_PATH: ${{ runner.temp }}/release.jks
+          KS_PASS: ${{ secrets.KS_PASS }}
         run: gradle assembleRelease --no-daemon --stacktrace
       - name: تجهيز الملفات
         env:
