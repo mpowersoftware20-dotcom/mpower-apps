@@ -6,5 +6,7 @@ contextBridge.exposeInMainWorld('MPD', {
   openBackups: () => ipcRenderer.invoke('bk-open'),
   backupDir: () => ipcRenderer.invoke('bk-dir'),
   version: () => ipcRenderer.invoke('app-ver'),
-  checkUpdate: () => ipcRenderer.invoke('upd-check')
+  checkUpdate: () => ipcRenderer.invoke('upd-check'),
+  clip: () => ipcRenderer.invoke('clip-get'),
+  clipClear: () => ipcRenderer.invoke('clip-clear')
 });
