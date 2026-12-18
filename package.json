@@ -1,0 +1,41 @@
+{
+  "name": "mpower-pos",
+  "productName": "M Power POS",
+  "version": "1.0.0",
+  "description": "M Power POS — M Power Software",
+  "author": "M Power Software",
+  "main": "main.js",
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.mpowersoftware.pos",
+    "productName": "M Power POS",
+    "copyright": "M Power Software",
+    "files": ["main.js", "preload.js", "offline.html", "build/icon.png"],
+    "directories": { "output": "dist" },
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64", "ia32"] }],
+      "icon": "build/icon.ico",
+      "artifactName": "MPowerPOS-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "M Power POS",
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "mpowersoftware20-dotcom",
+      "repo": "mpower-apps"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+plugins {
+    id 'com.android.application'
+}
+
+def vCode = (System.getenv('VCODE') ?: '1') as Integer
+
+android {
+    namespace 'com.mpowersoftware.pos'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.mpowersoftware.pos'
+        minSdk 24
+        targetSdk 34
+        versionCode vCode
+        versionName "1.0.${vCode}"
+    }
+
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('KS_PATH') ?: 'release.jks')
+            storePassword 'mpower2026'
+            keyAlias 'mpower'
+            keyPassword 'mpower2026'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures { buildConfig true }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+}
