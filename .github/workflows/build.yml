@@ -1,0 +1,110 @@
+name: بناء تطبيقات M Power (APK + EXE)
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: 'ملاحظات التحديث (اختياري)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: M Power POS 1.0.${{ github.run_number }}
+          body: ${{ inputs.notes }}
+          make_latest: true
+
+  android:
+    needs: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ترتيب الملفات
+        run: |
+          A=android/app/src/main
+          mkdir -p $A/java/com/mpowersoftware/pos $A/res/values $A/res/xml
+          cp settings.gradle gradle.properties android/
+          cp android-build.gradle android/build.gradle
+          cp app-build.gradle android/app/build.gradle
+          cp AndroidManifest.xml $A/
+          cp MainActivity.java $A/java/com/mpowersoftware/pos/
+          cp strings.xml themes.xml $A/res/values/
+          cp file_paths.xml $A/res/xml/
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do mkdir -p $A/res/mipmap-$d; cp ic_launcher-$d.png $A/res/mipmap-$d/ic_launcher.png; done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: مفتاح التوقيع
+        run: echo "${{ secrets.ANDROID_KEYSTORE }}" | base64 -d > "$RUNNER_TEMP/release.jks"
+      - name: بناء الـ APK
+        working-directory: android
+        env:
+          VCODE: ${{ github.run_number }}
+          KS_PATH: ${{ runner.temp }}/release.jks
+        run: gradle assembleRelease --no-daemon --stacktrace
+      - name: تجهيز الملفات
+        env:
+          NOTES: ${{ inputs.notes }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk MPowerPOS.apk
+          python3 -c "import json,os;json.dump({'apk':${{ github.run_number }},'exe':'1.0.${{ github.run_number }}','notes':os.environ.get('NOTES','')},open('version.json','w'),ensure_ascii=False)"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          files: |
+            MPowerPOS.apk
+            version.json
+
+  windows:
+    needs: release
+    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: win10
+            electron: '33.2.1'
+            art: 'MPowerPOS-Setup.${ext}'
+            channel: latest
+          - name: win7
+            electron: '22.3.27'
+            art: 'MPowerPOS-Win7-Setup.${ext}'
+            channel: win7
+    steps:
+      - uses: actions/checkout@v4
+      - name: ترتيب الملفات
+        shell: bash
+        run: |
+          mkdir -p desktop/build
+          cp main.js preload.js offline.html package.json desktop/
+          cp icon.ico icon.png desktop/build/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: بناء الـ EXE (${{ matrix.name }})
+        working-directory: desktop
+        shell: bash
+        run: |
+          npm version 1.0.${{ github.run_number }} --no-git-tag-version --allow-same-version
+          npm install
+          npm install electron@${{ matrix.electron }} --save-dev --save-exact
+          npx electron-builder --win --publish never -c.win.artifactName='${{ matrix.art }}' -c.publish.channel=${{ matrix.channel }}
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          files: |
+            desktop/dist/*.exe
+            desktop/dist/*.yml
+            desktop/dist/*.blockmap
