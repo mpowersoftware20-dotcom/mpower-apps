@@ -19,9 +19,9 @@ android {
     signingConfigs {
         release {
             storeFile file(System.getenv('KS_PATH') ?: 'release.jks')
-            storePassword 'mpower2026'
+            storePassword System.getenv('KS_PASS') ?: ''
             keyAlias 'mpower'
-            keyPassword 'mpower2026'
+            keyPassword System.getenv('KS_PASS') ?: ''
         }
     }
 
