@@ -1,0 +1,83 @@
+name: بناء تطبيق M Power AI (APK)
+
+on:
+  workflow_dispatch:
+    inputs:
+      notes:
+        description: 'ملاحظات التحديث (اختياري)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ترتيب الملفات
+        run: |
+          A=android/app/src/main
+          mkdir -p $A/java/com/mpowersoftware/pos $A/res/values $A/res/xml
+          cp settings.gradle gradle.properties android/
+          cp android-build.gradle android/build.gradle
+          cp app-build.gradle android/app/build.gradle
+          cp AndroidManifest.xml $A/
+          cp MainActivity.java $A/java/com/mpowersoftware/pos/
+          cp strings.xml themes.xml $A/res/values/
+          cp file_paths.xml $A/res/xml/
+      - name: تحويله لـ M Power AI
+        run: |
+          A=android/app/src/main
+          J=$A/java/com/mpowersoftware/pos/MainActivity.java
+          sed -i "s|applicationId 'com.mpowersoftware.pos'|applicationId 'com.mpowersoftware.ai'|" android/app/build.gradle
+          sed -i 's|github.io/mpower-pos/"|github.io/mpower-pos-pro/ai.html"|' $J
+          sed -i 's|APP_PATH = "/mpower-pos/"|APP_PATH = "/mpower-pos-pro/"|' $J
+          sed -i 's|releases/latest/download/|releases/download/ai/|' $J
+          sed -i 's|MPowerPOS.apk|MPowerAI.apk|; s|"version.json|"ai-version.json|; s|لتطبيق M Power|لـ M Power AI|g' $J
+          sed -i 's|android:name="android.permission.INTERNET" />|android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />|' $A/AndroidManifest.xml
+          sed -i 's|M Power POS|M Power AI|' $A/res/values/strings.xml
+          grep -n "APP_URL =\|APP_PATH =\|REL =" $J
+          grep -n "RECORD_AUDIO" $A/AndroidManifest.xml
+      - name: الأيقونة
+        run: |
+          A=android/app/src/main
+          which convert || (sudo apt-get update -qq && sudo apt-get install -y -qq imagemagick)
+          for p in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do d=${p%%:*}; s=${p##*:}; mkdir -p $A/res/mipmap-$d; convert ai-icon.png -resize ${s}x${s} $A/res/mipmap-$d/ic_launcher.png; done
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: مفتاح التوقيع
+        env:
+          KS_PASS: ${{ secrets.KS_PASS }}
+        run: |
+          cp release.jks "$RUNNER_TEMP/release.jks"
+          keytool -list -keystore "$RUNNER_TEMP/release.jks" -storepass "$KS_PASS" | head -3
+      - name: بناء الـ APK
+        working-directory: android
+        env:
+          VCODE: ${{ github.run_number }}
+          KS_PATH: ${{ runner.temp }}/release.jks
+          KS_PASS: ${{ secrets.KS_PASS }}
+        run: gradle assembleRelease --no-daemon --stacktrace
+      - name: تجهيز الملفات
+        env:
+          NOTES: ${{ inputs.notes }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk MPowerAI.apk
+          python3 -c "import json,os;json.dump({'apk':${{ github.run_number }},'notes':os.environ.get('NOTES','')},open('ai-version.json','w'),ensure_ascii=False)"
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ai
+          name: M Power AI
+          body: تطبيق M Power AI — آخر نسخة
+          make_latest: false
+          overwrite_files: true
+          files: |
+            MPowerAI.apk
+            ai-version.json
