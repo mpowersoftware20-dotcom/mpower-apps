@@ -230,12 +230,17 @@ public class MainActivity extends Activity {
         @Override
         public void onPermissionRequest(PermissionRequest r) {
             ui.post(() -> {
-                boolean cam = false;
-                for (String res : r.getResources())
+                boolean cam = false, mic = false;
+                for (String res : r.getResources()) {
                     if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) cam = true;
-                if (!cam) { r.deny(); return; }
-                if (has(Manifest.permission.CAMERA)) r.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
-                else { pendingPerm = r; requestPermissions(new String[]{Manifest.permission.CAMERA}, RQ_CAM); }
+                    if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res)) mic = true;
+                }
+                if (!cam && !mic) { r.deny(); return; }
+                java.util.List<String> need = new java.util.ArrayList<>();
+                if (cam && !has(Manifest.permission.CAMERA)) need.add(Manifest.permission.CAMERA);
+                if (mic && !has(Manifest.permission.RECORD_AUDIO)) need.add(Manifest.permission.RECORD_AUDIO);
+                if (need.isEmpty()) r.grant(r.getResources());
+                else { pendingPerm = r; requestPermissions(need.toArray(new String[0]), RQ_CAM); }
             });
         }
 
@@ -316,7 +321,12 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(req, perms, res);
         boolean ok = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
         if (req == RQ_CAM && pendingPerm != null) {
-            if (ok) pendingPerm.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+            java.util.List<String> g = new java.util.ArrayList<>();
+            for (String res : pendingPerm.getResources()) {
+                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res) && has(Manifest.permission.CAMERA)) g.add(res);
+                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res) && has(Manifest.permission.RECORD_AUDIO)) g.add(res);
+            }
+            if (!g.isEmpty()) pendingPerm.grant(g.toArray(new String[0]));
             else pendingPerm.deny();
             pendingPerm = null;
         } else if (req == RQ_GEO && geoCb != null) {
