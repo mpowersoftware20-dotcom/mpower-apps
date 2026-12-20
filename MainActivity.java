@@ -322,9 +322,9 @@ public class MainActivity extends Activity {
         boolean ok = res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED;
         if (req == RQ_CAM && pendingPerm != null) {
             java.util.List<String> g = new java.util.ArrayList<>();
-            for (String res : pendingPerm.getResources()) {
-                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res) && has(Manifest.permission.CAMERA)) g.add(res);
-                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(res) && has(Manifest.permission.RECORD_AUDIO)) g.add(res);
+            for (String rs : pendingPerm.getResources()) {
+                if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(rs) && has(Manifest.permission.CAMERA)) g.add(rs);
+                if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(rs) && has(Manifest.permission.RECORD_AUDIO)) g.add(rs);
             }
             if (!g.isEmpty()) pendingPerm.grant(g.toArray(new String[0]));
             else pendingPerm.deny();
